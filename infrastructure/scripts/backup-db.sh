@@ -13,6 +13,15 @@
 # predictable regardless of how often the backup runs.
 set -euo pipefail
 
+on_backup_error() {
+  # Nothing here previously reported a failure anywhere but this cron job's
+  # own log -- fires the same shared ops-alert mechanism wired into the
+  # eVoting/Billing backup scripts, so a failed production backup doesn't go
+  # unnoticed until someone happens to check during an actual disaster.
+  /opt/send-alert.sh "VDR production backup FAILED" "backup-db.sh exited non-zero at line $1 on $(hostname) at $(date -Is). See /var/log/insolvency-vdr/backup.log." || true
+}
+trap 'on_backup_error $LINENO' ERR
+
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_DIR"
 

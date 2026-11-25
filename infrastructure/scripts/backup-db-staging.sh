@@ -10,6 +10,12 @@
 # Count-based retention (see backup-db.sh for the rationale).
 set -euo pipefail
 
+on_backup_error() {
+  # Same shared ops-alert mechanism as backup-db.sh's production counterpart.
+  /opt/send-alert.sh "VDR staging backup FAILED" "backup-db-staging.sh exited non-zero at line $1 on $(hostname) at $(date -Is). See /var/log/insolvency-vdr-staging/backup.log." || true
+}
+trap 'on_backup_error $LINENO' ERR
+
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_DIR"
 
