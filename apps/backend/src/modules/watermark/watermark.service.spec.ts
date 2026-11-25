@@ -1,6 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
 import { PDFDocument } from 'pdf-lib';
-import sharp = require('sharp');
 import { WatermarkService, WatermarkElements } from './watermark.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -31,11 +30,13 @@ describe('WatermarkService', () => {
   // unchanged (same reference, not just equal content), never a modified or
   // misleadingly-"watermarked" copy.
   it('leaves an image byte-for-byte unchanged (no longer watermarked)', async () => {
-    const buffer = await sharp({
-      create: { width: 200, height: 100, channels: 3, background: { r: 255, g: 0, b: 0 } },
-    })
-      .png()
-      .toBuffer();
+    // Minimal valid 1x1 PNG -- only needs to be a real PNG buffer, not an
+    // image sharp actually generated, so the otherwise-unused sharp
+    // dependency doesn't need to exist just for this fixture.
+    const buffer = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUAAarVyFEAAAAASUVORK5CYII=',
+      'base64',
+    );
 
     const result = await service.apply(buffer, 'png', elements);
     expect(result).toBe(buffer);
