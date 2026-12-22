@@ -25,9 +25,11 @@ export interface SummaryStats {
   totalViews: number;
   totalUploads: number;
   activeUsers: number;
-  storageUsedBytes: string;
-  storageLimitGb: number;
-  storageUsedPercent: number;
+  // Org Admin only -- null for every other role (including RP_LIQUIDATOR,
+  // which still gets everything else on this page).
+  storageUsedBytes: string | null;
+  storageLimitGb: number | null;
+  storageUsedPercent: number | null;
 }
 
 export interface TrendPoint {

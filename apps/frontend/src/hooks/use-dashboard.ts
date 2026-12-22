@@ -10,14 +10,21 @@ export interface DashboardStorage {
   percentUsed: number;
 }
 
-// External roles (PRA/CoC/Auditor/Legal Advisor/Guest) get the second shape
-// from the backend — no org-wide counts or storage, just how many data
-// rooms they're personally a member of. See dashboard.service.ts.
+// Three shapes from the backend (dashboard.service.ts getStats):
+// - External roles (PRA/CoC/Auditor/Legal Advisor/Guest): no org-wide counts
+//   or storage, just how many data rooms they're personally a member of.
+// - Manager-tier non-Org-Admin (RP_LIQUIDATOR, SUPER_ADMIN): org-wide counts,
+//   but no `storage` key at all -- storage is Org Admin only.
+// - Org Admin: org-wide counts plus storage.
 export type DashboardStats =
   | {
       activeDataRooms: number;
       totalUsers: number;
       storage: DashboardStorage;
+    }
+  | {
+      activeDataRooms: number;
+      totalUsers: number;
     }
   | { assignedDataRooms: number };
 

@@ -33,7 +33,11 @@ const TYPE_COLORS: Record<DataRoomType, string> = {
   OTHER: 'bg-app-s2 text-app-t2',
 };
 
-function formatBytes(bytesStr: string): string {
+// Null for every role except Org Admin (backend redaction, not missing
+// data) -- returns null so the caller can omit the whole figure + separator
+// rather than render "null GB".
+function formatBytes(bytesStr: string | null): string | null {
+  if (bytesStr === null) return null;
   const bytes = Number(bytesStr);
   if (bytes === 0) return '0 B';
   const gb = bytes / 1_073_741_824;
@@ -57,6 +61,7 @@ function relativeDate(dateStr: string): string {
 function DataRoomCard({ room }: { room: DataRoom }) {
   const status = STATUS_CONFIG[room.status];
   const typeColor = TYPE_COLORS[room.type as DataRoomType] ?? 'bg-app-s2 text-app-t2';
+  const storageLabel = formatBytes(room.storageUsedBytes);
 
   return (
     <Link
@@ -92,8 +97,12 @@ function DataRoomCard({ room }: { room: DataRoom }) {
       {/* Footer */}
       <div className="mt-4 flex items-center justify-between border-t border-app-border pt-3">
         <div className="flex items-center gap-2.5 text-xs text-app-t3">
-          <span>{formatBytes(room.storageUsedBytes)}</span>
-          <span aria-hidden="true">·</span>
+          {storageLabel !== null && (
+            <>
+              <span>{storageLabel}</span>
+              <span aria-hidden="true">·</span>
+            </>
+          )}
           <span>Created {relativeDate(room.createdAt)}</span>
         </div>
         <ArrowRight

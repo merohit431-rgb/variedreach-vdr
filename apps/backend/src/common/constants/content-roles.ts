@@ -63,6 +63,13 @@ export const EXTERNAL_ROLES: UserRole[] = [
   UserRole.GUEST,
 ];
 
+// Storage allocation/usage (dashboard, data-room cards, room stats, reports)
+// is Org Admin only — tighter than DATA_ROOM_MANAGER_ROLES, which also lets
+// RP_LIQUIDATOR (and SUPER_ADMIN) manage rooms. Per the 2026-12-22 change
+// request: every other role, including RP_LIQUIDATOR, must not see storage
+// figures anywhere.
+export const STORAGE_VISIBLE_ROLES: UserRole[] = [UserRole.ORG_ADMIN];
+
 // Strictly-higher-outranks-strictly-lower ordering for the one place rank
 // actually needs comparing: deciding whether an actor is allowed to grant a
 // given role to someone else. assertManager()/@Roles(...MANAGER_ROLES) only

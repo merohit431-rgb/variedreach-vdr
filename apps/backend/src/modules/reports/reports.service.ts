@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
 import { DataRoomAccessService } from '../data-room-access/data-room-access.service';
 import { AuthenticatedUser } from '../auth/types/jwt-payload.interface';
 import { getOrgStorageUsage } from '../../common/org-storage.util';
+import { STORAGE_VISIBLE_ROLES } from '../../common/constants/content-roles';
 import { ReportQueryDto } from './dto/report-query.dto';
 
 export interface ReportTable {
@@ -28,9 +29,12 @@ export interface SummaryStats {
   totalViews: number;
   totalUploads: number;
   activeUsers: number;
-  storageUsedBytes: string;
-  storageLimitGb: number;
-  storageUsedPercent: number;
+  // Org Admin only (STORAGE_VISIBLE_ROLES) -- narrower than this endpoint's
+  // own @Roles(...MANAGER_ROLES), so RP_LIQUIDATOR still gets everything
+  // above, just not these three.
+  storageUsedBytes: string | null;
+  storageLimitGb: number | null;
+  storageUsedPercent: number | null;
 }
 
 export interface TrendPoint {
@@ -95,12 +99,14 @@ export class ReportsService {
     await this.dataRoomAccess.assertRoomManager(dataRoomId, actor, clientIp);
 
     const dateFilter = buildDateFilter(query);
+    const canViewStorage = STORAGE_VISIBLE_ROLES.includes(actor.role);
 
     // Storage figures are ORGANISATION-wide (the single source of truth shared
     // with the dashboard and room header) -- Organisation.storageLimitGb plus
-    // total bytes across every room, NOT the legacy per-room quota.
+    // total bytes across every room, NOT the legacy per-room quota. Only
+    // fetched when the caller can actually see it (Org Admin only).
     const [orgStorage, downloadCount, viewCount, uploadCount, fileCount, uniqueUserRows] = await Promise.all([
-      getOrgStorageUsage(this.prisma, actor.organisationId),
+      canViewStorage ? getOrgStorageUsage(this.prisma, actor.organisationId) : Promise.resolve(null),
       this.prisma.auditLog.count({ where: { dataRoomId, action: 'FILE_DOWNLOADED', ...dateFilter } }),
       this.prisma.auditLog.count({ where: { dataRoomId, action: 'FILE_VIEWED', ...dateFilter } }),
       this.prisma.auditLog.count({ where: { dataRoomId, action: 'FILE_UPLOADED', ...dateFilter } }),
@@ -111,10 +117,9 @@ export class ReportsService {
       }),
     ]);
 
-    const usedBytes = orgStorage.usedBytes;
-    const limitGb = orgStorage.limitGb;
-    const limitBytes = orgStorage.limitBytes;
-    const usedPercent = limitBytes > 0n ? Math.round(Number((usedBytes * 100n) / limitBytes)) : 0;
+    const usedPercent = orgStorage && orgStorage.limitBytes > 0n
+      ? Math.round(Number((orgStorage.usedBytes * 100n) / orgStorage.limitBytes))
+      : 0;
 
     return {
       totalFiles: fileCount,
@@ -122,9 +127,9 @@ export class ReportsService {
       totalViews: viewCount,
       totalUploads: uploadCount,
       activeUsers: uniqueUserRows.length,
-      storageUsedBytes: usedBytes.toString(),
-      storageLimitGb: limitGb,
-      storageUsedPercent: usedPercent,
+      storageUsedBytes: orgStorage ? orgStorage.usedBytes.toString() : null,
+      storageLimitGb: orgStorage ? orgStorage.limitGb : null,
+      storageUsedPercent: orgStorage ? usedPercent : null,
     };
   }
 
@@ -166,6 +171,13 @@ export class ReportsService {
 
   async getStorageReport(dataRoomId: string, actor: AuthenticatedUser, clientIp?: string): Promise<StorageReportTable> {
     await this.dataRoomAccess.assertRoomManager(dataRoomId, actor, clientIp);
+    // This report is storage top to bottom -- Org Admin only, narrower than
+    // assertRoomManager above. Also enforced by @Roles(ORG_ADMIN) on the
+    // controller method; checked again here so this stays the real gate
+    // even if that decorator is ever loosened without re-auditing this file.
+    if (!STORAGE_VISIBLE_ROLES.includes(actor.role)) {
+      throw new ForbiddenException('You do not have permission to view storage information');
+    }
 
     // Storage totals/quota are ORGANISATION-wide (the single source of truth);
     // the file list below is this room's largest files, sized against the org

@@ -12,6 +12,8 @@ import {
   StorageReportTable,
 } from '@/hooks/use-reports';
 import { formatBytes } from '@/lib/format';
+import { useAuthStore } from '@/store/auth-store';
+import { STORAGE_VISIBLE_ROLES } from '@variedreach-vdr/shared';
 import { ReportCard } from './ReportCard';
 import { ReportDataTable } from './ReportDataTable';
 import { TrendBarChart } from './TrendBarChart';
@@ -73,6 +75,13 @@ function getFilters(preset: DatePreset, customFrom: string, customTo: string) {
 }
 
 export function ReportsView({ dataRoomId }: { dataRoomId: string }) {
+  const { user } = useAuthStore();
+  // Org Admin only -- RP_LIQUIDATOR/SUPER_ADMIN can still reach this page
+  // (class-level @Roles on the backend), just not the Storage tab/KPI.
+  // Mirrors the backend's own check; the backend remains the real gate
+  // (/reports/storage 403s for anyone else regardless of this).
+  const canViewStorage = Boolean(user && STORAGE_VISIBLE_ROLES.includes(user.role));
+  const visibleTabs = canViewStorage ? TABS : TABS.filter((tab) => tab.value !== 'storage');
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [datePreset, setDatePreset] = useState<DatePreset>('30d');
   const [customFrom, setCustomFrom] = useState('');
@@ -117,7 +126,7 @@ export function ReportsView({ dataRoomId }: { dataRoomId: string }) {
       <h2 className="text-lg font-semibold text-app-text">Analytics &amp; Reports</h2>
 
       {/* Analytics: compact KPI strip */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div className={`grid grid-cols-2 gap-2 sm:grid-cols-3 ${canViewStorage ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
         <ReportCard
           label="Total Files"
           value={summaryLoading ? '—' : (summary?.totalFiles.toLocaleString() ?? '0')}
@@ -141,16 +150,18 @@ export function ReportsView({ dataRoomId }: { dataRoomId: string }) {
           subtitle="in period"
           loading={summaryLoading}
         />
-        <ReportCard
-          label="Storage Used"
-          value={summaryLoading ? '—' : formatBytes(summary?.storageUsedBytes ?? '0')}
-          subtitle={
-            summary
-              ? `${summary.storageUsedPercent}% of ${summary.storageLimitGb} GB`
-              : undefined
-          }
-          loading={summaryLoading}
-        />
+        {canViewStorage && (
+          <ReportCard
+            label="Storage Used"
+            value={summaryLoading ? '—' : formatBytes(summary?.storageUsedBytes ?? '0')}
+            subtitle={
+              summary && summary.storageUsedPercent != null && summary.storageLimitGb != null
+                ? `${summary.storageUsedPercent}% of ${summary.storageLimitGb} GB`
+                : undefined
+            }
+            loading={summaryLoading}
+          />
+        )}
       </div>
 
       {/* Filters + Export -- sticky so they stay reachable while the table scrolls */}
@@ -158,7 +169,7 @@ export function ReportsView({ dataRoomId }: { dataRoomId: string }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Report tabs -- which report is being viewed, scrolls on its own if narrow */}
           <nav className="flex min-w-0 flex-shrink-0 gap-1 overflow-x-auto">
-            {TABS.map((tab) => (
+            {visibleTabs.map((tab) => (
               <button
                 key={tab.value}
                 onClick={() => setActiveTab(tab.value)}

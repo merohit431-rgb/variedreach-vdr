@@ -30,3 +30,9 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 // every endpoint these roles are restricted from must also enforce it
 // server-side independently of this list.
 export const EXTERNAL_ROLES: UserRole[] = ['PRA', 'COC_MEMBER', 'AUDITOR', 'LEGAL_ADVISOR', 'GUEST'];
+
+// Mirrors STORAGE_VISIBLE_ROLES in apps/backend/src/common/constants/content-roles.ts
+// — keep these two lists in lockstep. Frontend conditional rendering only
+// (hide a card/tab before the data even arrives); the backend already omits
+// or nulls these fields for every other role regardless of this list.
+export const STORAGE_VISIBLE_ROLES: UserRole[] = ['ORG_ADMIN'];

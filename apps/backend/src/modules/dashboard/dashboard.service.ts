@@ -4,7 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RecentActivityQueryDto } from './dto/recent-activity-query.dto';
 import { StorageUpgradeRequestDto } from './dto/storage-upgrade-request.dto';
 import { AuthenticatedUser } from '../auth/types/jwt-payload.interface';
-import { EXTERNAL_ROLES } from '../../common/constants/content-roles';
+import { EXTERNAL_ROLES, STORAGE_VISIBLE_ROLES } from '../../common/constants/content-roles';
 import { getOrgStorageUsage, computeStoragePercent } from '../../common/org-storage.util';
 import { NotificationService } from '../notifications/notification.service';
 import { AuditLogService } from '../audit/audit-log.service';
@@ -22,8 +22,11 @@ export class DashboardService {
 
   // External roles get no organisation-wide visibility at all (active data
   // room count, total user count, storage) — only a count of the data rooms
-  // they're actually a member of. Manager-tier roles keep the original
-  // org-wide payload unchanged.
+  // they're actually a member of. Manager-tier roles (ORG_ADMIN,
+  // RP_LIQUIDATOR, SUPER_ADMIN) keep activeDataRooms/totalUsers, but storage
+  // is Org Admin only (STORAGE_VISIBLE_ROLES) — per the 2026-12-22 change
+  // request, RP_LIQUIDATOR no longer gets storage either, so it's fetched
+  // only when the caller can actually see it.
   async getStats(actor: AuthenticatedUser) {
     if (EXTERNAL_ROLES.includes(actor.role)) {
       const assignedDataRooms = await this.prisma.dataRoom.count({
@@ -38,13 +41,18 @@ export class DashboardService {
     }
 
     const { organisationId } = actor;
+    const canViewStorage = STORAGE_VISIBLE_ROLES.includes(actor.role);
     const [activeDataRooms, totalUsers, storage] = await Promise.all([
       this.prisma.dataRoom.count({
         where: { organisationId, status: 'ACTIVE', deletedAt: null },
       }),
       this.prisma.user.count({ where: { organisationId, deletedAt: null } }),
-      getOrgStorageUsage(this.prisma, organisationId),
+      canViewStorage ? getOrgStorageUsage(this.prisma, organisationId) : Promise.resolve(null),
     ]);
+
+    if (!storage) {
+      return { activeDataRooms, totalUsers };
+    }
 
     const usedBytes = Number(storage.usedBytes);
     const percentUsed = computeStoragePercent(storage.usedBytes, storage.limitBytes);

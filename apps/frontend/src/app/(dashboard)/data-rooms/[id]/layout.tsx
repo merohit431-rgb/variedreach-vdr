@@ -274,6 +274,10 @@ export default function DataRoomLayout({ children }: { children: React.ReactNode
   const [editName, setEditName] = useState('');
 
   const canManage = Boolean(access?.canManageRoom);
+  // Org Admin only -- narrower than canManage, which RP_LIQUIDATOR also
+  // satisfies. Only gates the two storage displays below; Members stays on
+  // canManage, unchanged.
+  const canViewStorage = Boolean(access?.canViewStorage);
 
   async function handleRename() {
     const trimmed = editName.trim();
@@ -414,9 +418,10 @@ export default function DataRoomLayout({ children }: { children: React.ReactNode
             label="Documents"
             value={stats ? stats.documents.toLocaleString() : '—'}
           />
-          {/* Member count and organisation storage are management information
-              -- only room managers see them. Non-managers get Documents +
-              Last activity only. */}
+          {/* Member count is management information -- only room managers
+              (canManage) see it. Storage is narrower still -- Org Admin
+              only (canViewStorage), not every manager. Non-managers get
+              Documents + Last activity only. */}
           {canManage && (
             <StatCard
               icon={Users}
@@ -425,7 +430,7 @@ export default function DataRoomLayout({ children }: { children: React.ReactNode
               value={stats && stats.members != null ? String(stats.members) : '—'}
             />
           )}
-          {canManage && (
+          {canViewStorage && (
             <StatCard
               icon={Database}
               iconClasses="bg-app-primary/15 text-app-primary"
@@ -467,7 +472,7 @@ export default function DataRoomLayout({ children }: { children: React.ReactNode
       {!isReportsPage && (
         <aside className="hidden w-72 flex-shrink-0 space-y-4 xl:block">
           <ActivityFeedPanel dataRoomId={id} />
-          {canManage && stats && stats.storageUsedBytes != null && stats.storageLimitGb != null && (
+          {canViewStorage && stats && stats.storageUsedBytes != null && stats.storageLimitGb != null && (
             <StoragePanel usedBytes={stats.storageUsedBytes} limitGb={stats.storageLimitGb} />
           )}
         </aside>

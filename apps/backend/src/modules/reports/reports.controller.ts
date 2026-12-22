@@ -1,5 +1,6 @@
 import { Controller, Get, Param, Query, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { UserRole } from '@prisma/client';
 import type { Request, Response } from 'express';
 import { ReportsService, ReportTable, StorageReportTable } from './reports.service';
 import { ReportQueryDto } from './dto/report-query.dto';
@@ -38,7 +39,11 @@ export class ReportsController {
     return this.reportsService.getDownloadTrends(dataRoomId, user, query, req.ip ?? '0.0.0.0');
   }
 
+  // Storage is Org Admin only -- narrower than the class-level @Roles(...MANAGER_ROLES)
+  // above, so this overrides it for this one route (RolesGuard uses
+  // getAllAndOverride, method-level wins).
   @Get('storage')
+  @Roles(UserRole.ORG_ADMIN)
   async storageReport(
     @Param('dataRoomId') dataRoomId: string,
     @Query() query: ReportQueryDto,

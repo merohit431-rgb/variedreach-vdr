@@ -520,3 +520,109 @@ describe('DataRoomsService.getStats -- folder counts filtered to reachable folde
     expect(stats.documents).toBe(5);
   });
 });
+
+// 2026-12-22 change request: storage visibility is Org Admin only --
+// strictly narrower than DATA_ROOM_MANAGER_ROLES (which still includes
+// RP_LIQUIDATOR and SUPER_ADMIN for canManageRoom/members).
+describe('DataRoomsService storage visibility (2026-12-22)', () => {
+  function buildService(getAccessReturn: Record<string, unknown>, prismaOverrides: Record<string, unknown> = {}) {
+    const getAccess = jest.fn().mockResolvedValue(getAccessReturn);
+    const prisma = {
+      dataRoomMember: { count: jest.fn().mockResolvedValue(1) },
+      auditLog: { findFirst: jest.fn().mockResolvedValue(null) },
+      file: { groupBy: jest.fn().mockResolvedValue([]) },
+      organisation: { findUnique: jest.fn().mockResolvedValue({ storageLimitGb: 10 }) },
+      dataRoom: {
+        aggregate: jest.fn().mockResolvedValue({ _sum: { storageUsedBytes: 5_000_000_000n } }),
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'room-1', name: 'Room 1', storageUsedBytes: 5_000_000_000n, storageLimitGb: 25 },
+          { id: 'room-2', name: 'Room 2', storageUsedBytes: 1_000_000n, storageLimitGb: 25 },
+        ]),
+      },
+      ...prismaOverrides,
+    } as unknown as PrismaService;
+
+    return new DataRoomsService(
+      prisma,
+      {} as ConfigService,
+      {} as AuditLogService,
+      {} as MailService,
+      {} as AuthService,
+      {} as FoldersService,
+      { getAccess } as unknown as DataRoomAccessService,
+      UNRESTRICTED_FOLDER_ACCESS,
+    );
+  }
+
+  it.each(['ORG_ADMIN'])('getMyAccess: canViewStorage is true for %s', async (role) => {
+    const service = buildService({
+      dataRoom: { folderAccessRestricted: false },
+      effectiveRole: role,
+      canDownloadOriginal: false,
+    });
+    const actor = { id: 'u1', organisationId: 'org-1', role } as AuthenticatedUser;
+
+    const access = await service.getMyAccess('room-1', actor);
+    expect(access.canViewStorage).toBe(true);
+  });
+
+  it.each(['RP_LIQUIDATOR', 'SUPER_ADMIN', 'PRA', 'COC_MEMBER', 'AUDITOR', 'LEGAL_ADVISOR', 'GUEST'])(
+    'getMyAccess: canViewStorage is false for %s',
+    async (role) => {
+      const service = buildService({
+        dataRoom: { folderAccessRestricted: false },
+        effectiveRole: role,
+        canDownloadOriginal: false,
+      });
+      const actor = { id: 'u1', organisationId: 'org-1', role } as AuthenticatedUser;
+
+      const access = await service.getMyAccess('room-1', actor);
+      expect(access.canViewStorage).toBe(false);
+    },
+  );
+
+  it('getStats: RP_LIQUIDATOR still sees members (manager-tier) but not storage', async () => {
+    const service = buildService({ effectiveRole: 'RP_LIQUIDATOR' });
+    const actor = { id: 'u1', organisationId: 'org-1', role: 'RP_LIQUIDATOR' } as AuthenticatedUser;
+
+    const stats = await service.getStats('room-1', actor);
+
+    expect(stats.members).toBe(1); // manager-tier figure, unaffected by this change
+    expect(stats.storageUsedBytes).toBeNull();
+    expect(stats.storageLimitGb).toBeNull();
+  });
+
+  it('getStats: ORG_ADMIN sees both members and storage', async () => {
+    const service = buildService({ effectiveRole: 'ORG_ADMIN' });
+    const actor = { id: 'u1', organisationId: 'org-1', role: 'ORG_ADMIN' } as AuthenticatedUser;
+
+    const stats = await service.getStats('room-1', actor);
+
+    expect(stats.members).toBe(1);
+    expect(stats.storageUsedBytes).toBe('5000000000');
+    expect(stats.storageLimitGb).toBe(10);
+  });
+
+  it('findAll: nulls storageUsedBytes/storageLimitGb for a non-Org-Admin role', async () => {
+    const service = buildService({});
+    const actor = { id: 'u1', organisationId: 'org-1', role: 'RP_LIQUIDATOR' } as AuthenticatedUser;
+
+    const rooms = await service.findAll(actor);
+
+    expect(rooms).toHaveLength(2);
+    for (const room of rooms) {
+      expect(room.storageUsedBytes).toBeNull();
+      expect(room.storageLimitGb).toBeNull();
+    }
+  });
+
+  it('findAll: keeps real storage figures for Org Admin', async () => {
+    const service = buildService({});
+    const actor = { id: 'u1', organisationId: 'org-1', role: 'ORG_ADMIN' } as AuthenticatedUser;
+
+    const rooms = await service.findAll(actor);
+
+    expect(rooms[0].storageUsedBytes).toBe(5_000_000_000n);
+    expect(rooms[0].storageLimitGb).toBe(25);
+  });
+});

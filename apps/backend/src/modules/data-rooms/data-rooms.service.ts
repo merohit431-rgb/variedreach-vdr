@@ -15,7 +15,7 @@ import { DataRoomAccessService } from '../data-room-access/data-room-access.serv
 import { FolderAccessService } from '../folder-access/folder-access.service';
 import { generateOpaqueToken } from '../../common/utils/crypto.util';
 import { normalizeEmail } from '../../common/utils/email.util';
-import { getOrgStorageUsage } from '../../common/org-storage.util';
+import { getOrgStorageUsage, redactDataRoomStorage } from '../../common/org-storage.util';
 import { AuthenticatedUser } from '../auth/types/jwt-payload.interface';
 import {
   CONTENT_DELETE_ROLES,
@@ -23,6 +23,7 @@ import {
   DATA_ROOM_MANAGER_ROLES as ADMIN_ROLES,
   NO_DOWNLOAD_ROLES,
   ROLE_RANK,
+  STORAGE_VISIBLE_ROLES,
 } from '../../common/constants/content-roles';
 import { CreateDataRoomDto } from './dto/create-data-room.dto';
 import { UpdateDataRoomDto } from './dto/update-data-room.dto';
@@ -52,6 +53,10 @@ export class DataRoomsService {
     return {
       effectiveRole,
       canManageRoom: ADMIN_ROLES.includes(effectiveRole),
+      // Storage is account-level (Org Admin only), not room-effective-role --
+      // deliberately actor.role, not effectiveRole, so a room-scoped role
+      // override can't grant or take away storage visibility.
+      canViewStorage: STORAGE_VISIBLE_ROLES.includes(actor.role),
       canUploadContent: CONTENT_MANAGER_ROLES.includes(effectiveRole),
       canDeleteContent: CONTENT_DELETE_ROLES.includes(effectiveRole),
       canDownload: !NO_DOWNLOAD_ROLES.includes(effectiveRole),
@@ -166,7 +171,9 @@ export class DataRoomsService {
       ...(ADMIN_ROLES.includes(actor.role) ? {} : { members: { some: { userId: actor.id, removedAt: null } } }),
     };
 
-    return this.prisma.dataRoom.findMany({ where, orderBy: { createdAt: 'desc' } });
+    const rooms = await this.prisma.dataRoom.findMany({ where, orderBy: { createdAt: 'desc' } });
+    const canViewStorage = STORAGE_VISIBLE_ROLES.includes(actor.role);
+    return rooms.map((room) => redactDataRoomStorage(room, canViewStorage));
   }
 
   // The only way a deleted room is discoverable at all -- findAll/findOne
@@ -176,10 +183,12 @@ export class DataRoomsService {
     if (!ADMIN_ROLES.includes(actor.role)) {
       throw new ForbiddenException('You do not have permission to view deleted data rooms');
     }
-    return this.prisma.dataRoom.findMany({
+    const rooms = await this.prisma.dataRoom.findMany({
       where: { organisationId: actor.organisationId, deletedAt: { not: null } },
       orderBy: { deletedAt: 'desc' },
     });
+    const canViewStorage = STORAGE_VISIBLE_ROLES.includes(actor.role);
+    return rooms.map((room) => redactDataRoomStorage(room, canViewStorage));
   }
 
   async findOne(id: string, actor: AuthenticatedUser) {
@@ -193,7 +202,7 @@ export class DataRoomsService {
 
     await this.assertMember(dataRoom.id, actor);
 
-    return dataRoom;
+    return redactDataRoomStorage(dataRoom, STORAGE_VISIBLE_ROLES.includes(actor.role));
   }
 
   async update(id: string, dto: UpdateDataRoomDto, actor: AuthenticatedUser) {
@@ -718,13 +727,18 @@ export class DataRoomsService {
   }
 
   // Member-visible workspace stats for the room header cards and sidebar
-  // folder counts. Document count + folder counts are fine for any member,
-  // but member count and organisation storage are management figures -- they
-  // are nulled for non-managers here so a direct API call can't read them
-  // (the UI hides the corresponding cards, but the backend is the real gate).
+  // folder counts. Document count + folder counts are fine for any member;
+  // member count is a management figure, nulled for non-managers; storage is
+  // narrower still (Org Admin only, not every manager -- see canViewStorage
+  // above). Either way, nulled here so a direct API call can't read them --
+  // the UI hides the corresponding cards, but the backend is the real gate.
   async getStats(dataRoomId: string, actor: AuthenticatedUser, clientIp?: string) {
     const { effectiveRole } = await this.dataRoomAccess.getAccess(dataRoomId, actor, clientIp);
     const isManager = ADMIN_ROLES.includes(effectiveRole);
+    // Storage is Org Admin only (account-level actor.role, same reasoning as
+    // getMyAccess's canViewStorage) -- strictly narrower than isManager,
+    // which still governs `members` below unchanged.
+    const canViewStorage = STORAGE_VISIBLE_ROLES.includes(actor.role);
     const resolver = await this.folderAccess.buildResolver(dataRoomId, actor, effectiveRole);
 
     const [orgStorage, members, lastActivity, folderGroups] = await Promise.all([
@@ -762,8 +776,8 @@ export class DataRoomsService {
     return {
       documents,
       members: isManager ? members : null,
-      storageUsedBytes: isManager ? orgStorage.usedBytes.toString() : null,
-      storageLimitGb: isManager ? orgStorage.limitGb : null,
+      storageUsedBytes: canViewStorage ? orgStorage.usedBytes.toString() : null,
+      storageLimitGb: canViewStorage ? orgStorage.limitGb : null,
       lastActivityAt: lastActivity?.createdAt ?? null,
       lastActivityAction: lastActivity?.action ?? null,
       folderCounts,

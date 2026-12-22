@@ -1,3 +1,4 @@
+import { DataRoom } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface OrgStorageUsage {
@@ -33,4 +34,18 @@ export function computeStoragePercent(usedBytes: bigint, limitBytes: bigint): nu
   // since these values are well within Number's safe range at real-world
   // storage sizes (petabytes before precision loss becomes a concern).
   return Math.min(100, Math.round((Number(usedBytes) / Number(limitBytes)) * 100));
+}
+
+// findAll/findOne return the raw DataRoom row with no select/DTO layer, so
+// storageUsedBytes (and the legacy, otherwise-dead storageLimitGb) would
+// reach every role's response as-is. Nulled rather than omitted to match
+// the existing redaction convention elsewhere (getStats, reports summary) —
+// the field is present with a null value for every role, never leaking
+// shape differences, and the real value never leaves the server either way.
+export function redactDataRoomStorage<T extends Pick<DataRoom, 'storageUsedBytes' | 'storageLimitGb'>>(
+  room: T,
+  canViewStorage: boolean,
+): T {
+  if (canViewStorage) return room;
+  return { ...room, storageUsedBytes: null as unknown as bigint, storageLimitGb: null as unknown as number };
 }

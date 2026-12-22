@@ -5,6 +5,9 @@ import type { DataRoomType, UserRole } from '@variedreach-vdr/shared';
 export interface DataRoomAccess {
   effectiveRole: UserRole;
   canManageRoom: boolean;
+  // Org Admin only -- narrower than canManageRoom, which RP_LIQUIDATOR also
+  // gets. See data-rooms.service.ts getMyAccess.
+  canViewStorage: boolean;
   canUploadContent: boolean;
   canDeleteContent: boolean;
   canDownload: boolean;
@@ -20,7 +23,9 @@ export interface DataRoom {
   status: 'ACTIVE' | 'ARCHIVED' | 'SUSPENDED';
   startDate: string | null;
   endDate: string | null;
-  storageUsedBytes: string;
+  // Null for every role except Org Admin -- the backend redacts it, not a
+  // missing-data state. See data-rooms.service.ts findAll/findOne.
+  storageUsedBytes: string | null;
   createdAt: string;
   deletedAt?: string | null;
   folderAccessRestricted?: boolean;
