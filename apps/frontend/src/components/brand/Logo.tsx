@@ -61,16 +61,19 @@ interface LogoProps {
   className?: string;
 }
 
-// Sized to match evoting.variedreach.com's own logo scale.
+// Sized to match evoting.variedreach.com's own logo scale. "lg" wasn't used
+// by any call site, so it's free to define as a modest step up from "sm"
+// specifically for the marketing nav, without affecting the sidebar/footer
+// (still "sm") or the login page (still "xl").
 const MARK_SIZE: Record<NonNullable<LogoProps['size']>, string> = {
   sm: 'h-10 w-10',
-  lg: 'h-14 w-14',
+  lg: 'h-12 w-12',
   xl: 'h-16 w-16',
 };
 
 const MARK_HEIGHT: Record<NonNullable<LogoProps['size']>, string> = {
   sm: 'h-10',
-  lg: 'h-14',
+  lg: 'h-12',
   xl: 'h-16',
 };
 
