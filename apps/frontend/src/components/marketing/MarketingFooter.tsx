@@ -28,7 +28,7 @@ export function MarketingFooter() {
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2">
-            <Logo size="sm" variant="light" showSubtitle />
+            <Logo size="sm" variant="light" />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-400">
               Secure virtual data rooms built for CIRP, liquidation, M&amp;A due diligence, and every
               high-stakes Indian enterprise transaction.
