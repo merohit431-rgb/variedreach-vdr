@@ -2,9 +2,16 @@ import Image from 'next/image';
 import { cn } from '@/lib/cn';
 
 // Real Varied Reach brand mark (same file used across claims.variedreach.com),
-// background removed -- sits directly on any surface, light or dark, with no
-// backing card needed either way.
-function LogoIcon({ className }: { className?: string }) {
+// background removed -- sits directly on any surface, no backing card. The
+// wordmark's own color is dark navy, which washes out against a *mid-tone*
+// dark surface specifically (confirmed live: nearly invisible on the login
+// panel's blue gradient, even though it read fine on a flat near-black
+// test swatch) -- variant="light" adds a soft white glow behind the opaque
+// pixels so the shapes keep an edge against any background brightness,
+// without reintroducing a visible rectangle.
+const GLOW = '[filter:drop-shadow(0_0_1px_rgba(255,255,255,0.9))_drop-shadow(0_0_4px_rgba(255,255,255,0.6))]';
+
+function LogoIcon({ className, variant }: { className?: string; variant: 'default' | 'light' }) {
   return (
     <div className={cn('flex flex-shrink-0 items-center justify-center', className)}>
       <Image
@@ -12,13 +19,13 @@ function LogoIcon({ className }: { className?: string }) {
         alt="Varied Reach"
         width={167}
         height={164}
-        className="h-full w-full object-contain"
+        className={cn('h-full w-full object-contain', variant === 'light' && GLOW)}
       />
     </div>
   );
 }
 
-function LogoFull({ heightClass }: { heightClass: string }) {
+function LogoFull({ heightClass, variant }: { heightClass: string; variant: 'default' | 'light' }) {
   return (
     <Image
       src="/varied-reach-logo-full.png"
@@ -26,7 +33,7 @@ function LogoFull({ heightClass }: { heightClass: string }) {
       width={474}
       height={253}
       priority
-      className={cn(heightClass, 'w-auto')}
+      className={cn(heightClass, 'w-auto', variant === 'light' && GLOW)}
     />
   );
 }
@@ -65,12 +72,12 @@ export function Logo({
   className,
 }: LogoProps) {
   if (iconOnly) {
-    return <LogoIcon className={cn(MARK_SIZE[size], className)} />;
+    return <LogoIcon variant={variant} className={cn(MARK_SIZE[size], className)} />;
   }
 
   return (
     <div className={cn('flex flex-col items-start', className)}>
-      <LogoFull heightClass={MARK_HEIGHT[size]} />
+      <LogoFull variant={variant} heightClass={MARK_HEIGHT[size]} />
       {showSubtitle && (
         <p
           className={cn(
