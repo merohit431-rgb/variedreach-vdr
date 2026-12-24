@@ -1,21 +1,53 @@
-import { Globe2 } from 'lucide-react';
+import Image from 'next/image';
 import { cn } from '@/lib/cn';
 
-// Placeholder mark until the real Varied Reach logo file is provided -- swap
-// the icon block below for an <Image src="/logo-mark.svg" ... /> at that
-// point, the wordmark/subtitle layout stays the same either way.
-function LogoMark({ className, variant }: { className?: string; variant: 'default' | 'light' }) {
+// Real Varied Reach brand mark (same file used across claims.variedreach.com).
+// Both assets have a solid white background baked in -- on dark surfaces
+// (variant="light") that needs a white card behind it to read cleanly; on
+// light surfaces (variant="default") it sits directly on the page.
+function LogoIcon({ className, variant }: { className?: string; variant: 'default' | 'light' }) {
+  const img = (
+    <Image
+      src="/varied-reach-logo-icon.png"
+      alt="Varied Reach"
+      width={167}
+      height={164}
+      className="h-[72%] w-[72%] object-contain"
+    />
+  );
+
+  if (variant === 'light') {
+    return (
+      <div className={cn('flex flex-shrink-0 items-center justify-center rounded-lg bg-white shadow-sm', className)}>
+        {img}
+      </div>
+    );
+  }
+
   return (
-    <div
-      className={cn(
-        'flex flex-shrink-0 items-center justify-center rounded-lg',
-        variant === 'light' ? 'bg-white/15 ring-1 ring-inset ring-white/30' : 'bg-gradient-to-br from-brand-600 to-accent-500',
-        className,
-      )}
-    >
-      <Globe2 className="h-[60%] w-[60%] text-white" strokeWidth={2} aria-hidden="true" />
+    <div className={cn('flex flex-shrink-0 items-center justify-center', className)}>
+      {img}
     </div>
   );
+}
+
+function LogoFull({ heightClass, variant }: { heightClass: string; variant: 'default' | 'light' }) {
+  const img = (
+    <Image
+      src="/varied-reach-logo-full.png"
+      alt="Varied Reach"
+      width={474}
+      height={253}
+      priority
+      className={cn(heightClass, 'w-auto')}
+    />
+  );
+
+  if (variant === 'light') {
+    return <span className="inline-flex flex-shrink-0 items-center rounded-lg bg-white px-2 py-1 shadow-sm">{img}</span>;
+  }
+
+  return img;
 }
 
 interface LogoProps {
@@ -32,10 +64,10 @@ const MARK_SIZE: Record<NonNullable<LogoProps['size']>, string> = {
   xl: 'h-[3.25rem] w-[3.25rem]',
 };
 
-const WORDMARK_SIZE: Record<NonNullable<LogoProps['size']>, string> = {
-  sm: 'text-base',
-  lg: 'text-xl',
-  xl: 'text-2xl',
+const MARK_HEIGHT: Record<NonNullable<LogoProps['size']>, string> = {
+  sm: 'h-8',
+  lg: 'h-11',
+  xl: 'h-[3.25rem]',
 };
 
 const SUBTITLE_SIZE: Record<NonNullable<LogoProps['size']>, string> = {
@@ -52,34 +84,23 @@ export function Logo({
   className,
 }: LogoProps) {
   if (iconOnly) {
-    return <LogoMark variant={variant} className={cn(MARK_SIZE[size], className)} />;
+    return <LogoIcon variant={variant} className={cn(MARK_SIZE[size], className)} />;
   }
 
   return (
-    <div className={cn('flex items-center gap-2.5', className)}>
-      <LogoMark variant={variant} className={MARK_SIZE[size]} />
-      <div>
+    <div className={cn('flex flex-col items-start', className)}>
+      <LogoFull variant={variant} heightClass={MARK_HEIGHT[size]} />
+      {showSubtitle && (
         <p
           className={cn(
-            'font-bold italic leading-none tracking-tight',
-            variant === 'light' ? 'text-white' : 'text-brand-700',
-            WORDMARK_SIZE[size],
+            'mt-1 font-medium leading-none',
+            variant === 'light' ? 'text-white/70' : 'text-slate-500',
+            SUBTITLE_SIZE[size],
           )}
         >
-          VARIED REACH
+          Secure Virtual Data Room
         </p>
-        {showSubtitle && (
-          <p
-            className={cn(
-              'mt-0.5 font-medium',
-              variant === 'light' ? 'text-white/70' : 'text-slate-500',
-              SUBTITLE_SIZE[size],
-            )}
-          >
-            Secure Virtual Data Room
-          </p>
-        )}
-      </div>
+      )}
     </div>
   );
 }
