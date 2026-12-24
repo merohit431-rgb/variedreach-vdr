@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, Menu, X } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Menu, X } from 'lucide-react';
 import { Logo } from '@/components/brand/Logo';
 import { cn } from '@/lib/cn';
 
@@ -25,7 +25,15 @@ const SOLUTIONS_LINKS = [
   { href: '/industries#pe', label: 'Private Equity & VC' },
 ];
 
-type MenuKey = 'product' | 'solutions';
+// The wider Varied Reach product family -- VDR (this site) excluded from its
+// own nav list, matching claims.variedreach.com's own "Our Horizons" dropdown.
+const HORIZONS_LINKS = [
+  { href: 'https://evoting.variedreach.com', label: 'eVoting Services', external: true },
+  { href: 'https://variedreach.com', label: 'Digital Engineering', external: true },
+  { href: 'https://claims.variedreach.com', label: 'Claims Management Platform', external: true },
+];
+
+type MenuKey = 'product' | 'solutions' | 'horizons';
 
 function DesktopDropdown({
   label,
@@ -36,7 +44,7 @@ function DesktopDropdown({
   onClose,
 }: {
   label: string;
-  links: { href: string; label: string }[];
+  links: { href: string; label: string; external?: boolean }[];
   footerLink?: { href: string; label: string };
   open: boolean;
   onOpen: () => void;
@@ -61,16 +69,30 @@ function DesktopDropdown({
       {open && (
         <div className="absolute left-1/2 top-full z-50 w-60 -translate-x-1/2 pt-3">
           <div className="rounded-xl border border-slate-200 bg-white py-2 shadow-popover">
-            {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={onClose}
-                className="block px-4 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
-              >
-                {link.label}
-              </Link>
-            ))}
+            {links.map((link) =>
+              link.external ? (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={onClose}
+                  className="flex items-center justify-between gap-2 px-4 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                >
+                  {link.label}
+                  <ArrowUpRight className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" aria-hidden="true" />
+                </a>
+              ) : (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={onClose}
+                  className="block px-4 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                >
+                  {link.label}
+                </Link>
+              ),
+            )}
             {footerLink && (
               <>
                 <div className="my-1.5 border-t border-slate-100" />
@@ -150,6 +172,13 @@ export function MarketingNav() {
             links={SOLUTIONS_LINKS}
             open={openDropdown === 'solutions'}
             onOpen={() => setOpenDropdown('solutions')}
+            onClose={() => setOpenDropdown(null)}
+          />
+          <DesktopDropdown
+            label="Our Horizons"
+            links={HORIZONS_LINKS}
+            open={openDropdown === 'horizons'}
+            onOpen={() => setOpenDropdown('horizons')}
             onClose={() => setOpenDropdown(null)}
           />
           <Link
@@ -240,6 +269,26 @@ export function MarketingNav() {
                   >
                     {link.label}
                   </Link>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Our Horizons
+              </p>
+              <div className="mt-1.5 flex flex-col">
+                {HORIZONS_LINKS.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    {link.label}
+                    <ArrowUpRight className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" aria-hidden="true" />
+                  </a>
                 ))}
               </div>
             </div>

@@ -4,10 +4,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
+  ArrowUpRight,
   BarChart3,
   Check,
+  CircleCheck,
   Cloud,
   Download,
+  FileCheck2,
   FileSpreadsheet,
   FileText,
   FileUp,
@@ -17,13 +20,18 @@ import {
   Gavel,
   History,
   KeyRound,
+  Layers,
   LayoutDashboard,
   Lock,
+  MailCheck,
   Minus,
+  Monitor,
   PenLine,
+  Search,
   Stamp,
   Upload,
   Users,
+  Vote,
 } from 'lucide-react';
 import { PLAN_IDS } from '@variedreach-vdr/shared';
 import { cn } from '@/lib/cn';
@@ -948,6 +956,246 @@ function PricingTeaser() {
   );
 }
 
+// ─── 5.5 Our Horizons — the wider Varied Reach product family ──────────────
+// Mirrors claims.variedreach.com's own "Our Horizons" section (same four
+// products, same card structure) using this file's own mk-* tokens instead
+// of that app's landing-* tokens. Each illustration is a small hand-built
+// mockup of that product's real UI (VDR's own folder/file list below reuses
+// this page's own terminology), not a generic stock icon -- same technique
+// and same reasoning as the source: no invented features, no screenshots.
+// VDR's own card is the only one that stays on this site (routes to
+// /signup); the other three are genuinely separate products and open in a
+// new tab.
+
+function HorizonBrowserChrome({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex h-48 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-soft">
+      <div className="flex flex-shrink-0 items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-3 py-2">
+        <span className="h-2 w-2 rounded-full bg-rose-300" />
+        <span className="h-2 w-2 rounded-full bg-amber-300" />
+        <span className="h-2 w-2 rounded-full bg-emerald-300" />
+      </div>
+      <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
+    </div>
+  );
+}
+
+function HorizonVdrIllustration() {
+  const files = [
+    { name: 'Share Purchase Agreement.pdf', locked: true },
+    { name: 'Financial Statements FY26.xlsx', locked: true },
+    { name: 'Due Diligence Checklist.docx', locked: false },
+  ];
+  return (
+    <HorizonBrowserChrome>
+      <div className="flex h-full text-[8px]">
+        <div className="w-[34%] flex-shrink-0 space-y-1.5 border-r border-slate-200 bg-slate-50 p-2">
+          <p className="text-[6.5px] font-semibold uppercase tracking-wide text-mk-t4">Data Room</p>
+          {['Due Diligence', 'Financial', 'Legal', 'HR & Compliance'].map((f, i) => (
+            <div
+              key={f}
+              className={cn('truncate rounded px-1.5 py-1', i === 0 ? 'bg-blue-600/10 font-medium text-blue-700' : 'text-mk-t3')}
+            >
+              {f}
+            </div>
+          ))}
+        </div>
+        <div className="flex-1 space-y-1.5 p-2.5">
+          <p className="mb-1 font-semibold text-mk-text">Due Diligence</p>
+          {files.map((f) => (
+            <div key={f.name} className="flex items-center gap-1.5 rounded border border-slate-200 bg-white px-1.5 py-1.5">
+              <FileText className="h-2.5 w-2.5 flex-shrink-0 text-blue-700" aria-hidden="true" />
+              <span className="flex-1 truncate text-mk-t3">{f.name}</span>
+              {f.locked && <Lock className="h-2 w-2 flex-shrink-0 text-mk-t3" aria-hidden="true" />}
+            </div>
+          ))}
+        </div>
+      </div>
+    </HorizonBrowserChrome>
+  );
+}
+
+function HorizonEVotingIllustration() {
+  return (
+    <HorizonBrowserChrome>
+      <div className="h-full space-y-2 p-3 text-[8px]">
+        <p className="font-semibold text-mk-text">4th CoC Meeting — Resolution 1</p>
+        <p className="text-mk-t3">Approval of the resolution plan submitted by the resolution applicant.</p>
+        <div className="space-y-1.5 pt-1">
+          {[
+            { label: 'For', pct: 78 },
+            { label: 'Against', pct: 14 },
+            { label: 'Abstain', pct: 8 },
+          ].map((row) => (
+            <div key={row.label} className="flex items-center gap-2">
+              <span className="w-10 flex-shrink-0 text-mk-t3">{row.label}</span>
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                <div className="h-full rounded-full bg-blue-600" style={{ width: `${row.pct}%` }} />
+              </div>
+              <span className="w-6 flex-shrink-0 text-right font-medium text-mk-text">{row.pct}%</span>
+            </div>
+          ))}
+        </div>
+        <div className="inline-flex items-center gap-1 rounded bg-blue-600 px-2.5 py-1 font-semibold text-white">
+          <Vote className="h-2.5 w-2.5" aria-hidden="true" /> Cast Vote
+        </div>
+      </div>
+    </HorizonBrowserChrome>
+  );
+}
+
+function HorizonDigitalEngineeringIllustration() {
+  return (
+    <HorizonBrowserChrome>
+      <div className="flex h-full text-[8px]">
+        <div className="w-[38%] flex-shrink-0 space-y-1 bg-slate-900 p-2 font-mono text-[7px] text-slate-400">
+          <p className="text-white/70">src/</p>
+          <p className="pl-2 text-blue-400">App.tsx</p>
+          <p className="pl-2">api.ts</p>
+          <p className="pl-2">styles.css</p>
+        </div>
+        <div className="flex-1 space-y-1 p-2.5 font-mono text-[7px] text-mk-t3">
+          <p>
+            <span className="text-blue-700">function</span> App() {'{'}
+          </p>
+          <p className="pl-2">return (</p>
+          <p className="pl-4 text-mk-text">&lt;Dashboard /&gt;</p>
+          <p className="pl-2">)</p>
+          <p>{'}'}</p>
+        </div>
+      </div>
+    </HorizonBrowserChrome>
+  );
+}
+
+function HorizonClaimsIllustration() {
+  const rows = [
+    { ref: 'CLM-000245', category: 'Homebuyer', status: 'Submitted' },
+    { ref: 'CLM-000244', category: 'Financial Creditor', status: 'RP Review' },
+    { ref: 'CLM-000243', category: 'Operational Creditor', status: 'Admitted' },
+  ];
+  return (
+    <HorizonBrowserChrome>
+      <div className="h-full space-y-2 p-2.5 text-[8px]">
+        <div className="flex items-center justify-between">
+          <p className="font-semibold text-mk-text">Claims Queue</p>
+          <div className="flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-mk-t3">
+            <Search className="h-2 w-2" aria-hidden="true" /> Search
+          </div>
+        </div>
+        <div className="overflow-hidden rounded border border-slate-200">
+          <div className="grid grid-cols-[1fr_1.2fr_0.9fr] gap-1 border-b border-slate-200 bg-slate-50 px-2 py-1 font-medium uppercase tracking-wide text-mk-t4">
+            <span>Reference</span>
+            <span>Category</span>
+            <span className="text-right">Status</span>
+          </div>
+          {rows.map((r) => (
+            <div key={r.ref} className="grid grid-cols-[1fr_1.2fr_0.9fr] items-center gap-1 border-b border-slate-200 px-2 py-1.5 last:border-b-0">
+              <span className="truncate font-medium text-blue-700">{r.ref}</span>
+              <span className="truncate text-mk-t3">{r.category}</span>
+              <span className="flex items-center justify-end gap-1 text-mk-text">
+                <CircleCheck className="h-2.5 w-2.5 flex-shrink-0 text-emerald-500" aria-hidden="true" />
+                <span className="truncate">{r.status}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </HorizonBrowserChrome>
+  );
+}
+
+const HORIZONS = [
+  {
+    illustration: HorizonVdrIllustration,
+    icon: Layers,
+    title: 'Virtual Data Room (VDR)',
+    desc: 'Secure document sharing, controlled access, due diligence and confidential transaction management.',
+    cta: 'Explore VDR',
+    href: '/signup',
+  },
+  {
+    illustration: HorizonEVotingIllustration,
+    icon: MailCheck,
+    title: 'eVoting Services',
+    desc: "Digital voting solutions for meetings, creditors' committees and structured voting processes.",
+    cta: 'Explore eVoting Services',
+    href: 'https://evoting.variedreach.com',
+  },
+  {
+    illustration: HorizonDigitalEngineeringIllustration,
+    icon: Monitor,
+    title: 'Digital Engineering',
+    desc: 'Corporate websites, custom web applications and scalable business software solutions designed around business requirements.',
+    cta: 'Explore Our Services',
+    href: 'https://variedreach.com',
+  },
+  {
+    illustration: HorizonClaimsIllustration,
+    icon: FileCheck2,
+    title: 'Claims Management Platform',
+    desc: 'Digital claim registration, document collection, verification and workflow management for CIRP matters.',
+    cta: 'Explore Claims Platform',
+    href: 'https://claims.variedreach.com',
+  },
+];
+
+function OurHorizonsSection() {
+  return (
+    <section className="border-t border-slate-200 bg-mk-s1 py-20 sm:py-24" aria-labelledby="horizons-heading">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <div className="mb-4 flex items-center justify-center gap-4">
+            <span className="h-px w-10 bg-slate-200 sm:w-16" />
+            <SectionLabel>Varied Reach Technologies</SectionLabel>
+            <span className="h-px w-10 bg-slate-200 sm:w-16" />
+          </div>
+          <h2 id="horizons-heading" className="text-3xl font-bold tracking-tight text-mk-text sm:text-4xl">
+            Our <span className="text-blue-700">Horizons</span>
+          </h2>
+          <p className="mt-4 leading-relaxed text-mk-t2">
+            Technology, platforms and digital solutions for evolving business needs.
+          </p>
+        </Reveal>
+
+        <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {HORIZONS.map((h, i) => {
+            const external = h.href.startsWith('http');
+            const Illustration = h.illustration;
+            const ctaClassName =
+              'inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2.5 text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90';
+            return (
+              <Reveal key={h.title} delay={i * 0.07} className="h-full">
+                <div className="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-blue-600/40 hover:shadow-md">
+                  <Illustration />
+                  <span className="mt-5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-blue-600/10">
+                    <h.icon className="h-5 w-5 text-blue-700" aria-hidden="true" />
+                  </span>
+                  <p className="mt-4 min-h-[44px] text-base font-semibold leading-snug text-mk-text">{h.title}</p>
+                  <p className="mt-2 flex-1 text-sm leading-relaxed text-mk-t3">{h.desc}</p>
+                  <div className="mt-5">
+                    {external ? (
+                      <a href={h.href} target="_blank" rel="noopener noreferrer" className={ctaClassName}>
+                        {h.cta}
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    ) : (
+                      <Link href={h.href} className={ctaClassName}>
+                        {h.cta}
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              </Reveal>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // ─── 6. Closing CTA ──────────────────────────────────────────────────────────
 
 function ClosingCta() {
@@ -993,6 +1241,7 @@ export function MarketingHomeContent() {
       <ShowcaseSection />
       <TrustSection />
       <PricingTeaser />
+      <OurHorizonsSection />
       <ClosingCta />
     </MotionProvider>
   );
