@@ -1,38 +1,25 @@
 import Image from 'next/image';
 import { cn } from '@/lib/cn';
 
-// Real Varied Reach brand mark (same file used across claims.variedreach.com).
-// Both assets have a solid white background baked in -- on dark surfaces
-// (variant="light") that needs a white card behind it to read cleanly; on
-// light surfaces (variant="default") it sits directly on the page.
-function LogoIcon({ className, variant }: { className?: string; variant: 'default' | 'light' }) {
-  const img = (
-    <Image
-      src="/varied-reach-logo-icon.png"
-      alt="Varied Reach"
-      width={167}
-      height={164}
-      className="h-[72%] w-[72%] object-contain"
-    />
-  );
-
-  if (variant === 'light') {
-    return (
-      <div className={cn('flex flex-shrink-0 items-center justify-center rounded-lg bg-white shadow-sm', className)}>
-        {img}
-      </div>
-    );
-  }
-
+// Real Varied Reach brand mark (same file used across claims.variedreach.com),
+// background removed -- sits directly on any surface, light or dark, with no
+// backing card needed either way.
+function LogoIcon({ className }: { className?: string }) {
   return (
     <div className={cn('flex flex-shrink-0 items-center justify-center', className)}>
-      {img}
+      <Image
+        src="/varied-reach-logo-icon.png"
+        alt="Varied Reach"
+        width={167}
+        height={164}
+        className="h-full w-full object-contain"
+      />
     </div>
   );
 }
 
-function LogoFull({ heightClass, variant }: { heightClass: string; variant: 'default' | 'light' }) {
-  const img = (
+function LogoFull({ heightClass }: { heightClass: string }) {
+  return (
     <Image
       src="/varied-reach-logo-full.png"
       alt="Varied Reach"
@@ -42,12 +29,6 @@ function LogoFull({ heightClass, variant }: { heightClass: string; variant: 'def
       className={cn(heightClass, 'w-auto')}
     />
   );
-
-  if (variant === 'light') {
-    return <span className="inline-flex flex-shrink-0 items-center rounded-lg bg-white px-2 py-1 shadow-sm">{img}</span>;
-  }
-
-  return img;
 }
 
 interface LogoProps {
@@ -84,12 +65,12 @@ export function Logo({
   className,
 }: LogoProps) {
   if (iconOnly) {
-    return <LogoIcon variant={variant} className={cn(MARK_SIZE[size], className)} />;
+    return <LogoIcon className={cn(MARK_SIZE[size], className)} />;
   }
 
   return (
     <div className={cn('flex flex-col items-start', className)}>
-      <LogoFull variant={variant} heightClass={MARK_HEIGHT[size]} />
+      <LogoFull heightClass={MARK_HEIGHT[size]} />
       {showSubtitle && (
         <p
           className={cn(
