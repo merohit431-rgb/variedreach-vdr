@@ -26,7 +26,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             }}
             aria-hidden="true"
           />
-          <Logo size="xl" showSubtitle variant="light" className="relative" />
+          <Logo size="xl" variant="light" className="relative" />
           <div className="relative max-w-sm space-y-6">
             <p className="text-2xl font-semibold leading-snug text-white">
               Secure document collaboration for every critical transaction.
@@ -48,7 +48,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="flex flex-1 flex-col items-center justify-center px-4 py-12">
           <div className="w-full max-w-md animate-slide-up">
             <div className="mb-8 text-center lg:hidden">
-              <Logo size="xl" showSubtitle className="justify-center" />
+              <Logo size="xl" className="justify-center" />
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-card">{children}</div>
             <p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-slate-400">
