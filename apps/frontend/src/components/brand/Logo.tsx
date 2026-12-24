@@ -1,32 +1,43 @@
 import Image from 'next/image';
 import { cn } from '@/lib/cn';
 
-// Real Varied Reach brand mark (same file used across claims.variedreach.com).
-// Two renderings, picked by variant: the full-color original on light page
-// backgrounds (reads fine there, confirmed live), and a pure-white knockout
-// on dark/colored surfaces -- the full-color wordmark's dark navy text
-// nearly disappeared against the login panel's blue gradient when tested
-// live (a flat near-black swatch hadn't shown this; the gradient's mid-tone
-// blue sits too close to the wordmark's own color). White is unconditionally
-// legible regardless of exactly which dark/colored background it sits on.
+// Real Varied Reach brand mark (same file used across claims.variedreach.com),
+// kept in its original full color everywhere -- on dark surfaces
+// (variant="light": sidebar, auth panel, footer) it sits in a small white
+// badge, exactly the treatment claims.variedreach.com's own footer uses
+// around this same asset (bg-white rounded-lg px-2.5 py-1.5). On light page
+// backgrounds (variant="default": marketing nav) it sits directly on the
+// page, which already reads correctly with no badge needed.
 function LogoIcon({ className, variant }: { className?: string; variant: 'default' | 'light' }) {
+  const img = (
+    <Image
+      src="/varied-reach-logo-icon.png"
+      alt="Varied Reach"
+      width={167}
+      height={164}
+      className="h-full w-full object-contain"
+    />
+  );
+
+  if (variant === 'light') {
+    return (
+      <div className={cn('flex flex-shrink-0 items-center justify-center rounded-lg bg-white p-1 shadow-sm', className)}>
+        {img}
+      </div>
+    );
+  }
+
   return (
     <div className={cn('flex flex-shrink-0 items-center justify-center', className)}>
-      <Image
-        src={variant === 'light' ? '/varied-reach-logo-icon-white.png' : '/varied-reach-logo-icon.png'}
-        alt="Varied Reach"
-        width={167}
-        height={164}
-        className="h-full w-full object-contain"
-      />
+      {img}
     </div>
   );
 }
 
 function LogoFull({ heightClass, variant }: { heightClass: string; variant: 'default' | 'light' }) {
-  return (
+  const img = (
     <Image
-      src={variant === 'light' ? '/varied-reach-logo-full-white.png' : '/varied-reach-logo-full.png'}
+      src="/varied-reach-logo-full.png"
       alt="Varied Reach"
       width={474}
       height={253}
@@ -34,6 +45,12 @@ function LogoFull({ heightClass, variant }: { heightClass: string; variant: 'def
       className={cn(heightClass, 'w-auto')}
     />
   );
+
+  if (variant === 'light') {
+    return <span className="inline-flex flex-shrink-0 items-center rounded-lg bg-white px-2.5 py-1.5 shadow-sm">{img}</span>;
+  }
+
+  return img;
 }
 
 interface LogoProps {
